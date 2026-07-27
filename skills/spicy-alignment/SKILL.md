@@ -1,12 +1,7 @@
 ---
 name: spicy-alignment
 description: Structured, whiteboard-first alignment before action. Produces a resolved interview doc with every decision node marked `RESOLVED` or `DEFERRED`.
-license: MIT
 disable-model-invocation: true
-metadata: 
-  author: ZequnZ
-  version: 1.0
-  updated: "2026-07-23"
 ---
 
 # Spicy Alignment
@@ -16,12 +11,6 @@ The core idea: instead of asking clarifying questions in chat (which get lost) o
 
 The output is a single artifact: a **resolved interview doc** with every decision node marked `RESOLVED` or `DEFERRED`.
 What you do with it next — implementation plan, action items, a separate design doc — is outside this skill's scope.
-
-## When this applies
-
-- The user explicitly asks for a discussion-first / whiteboard-first approach, or says something like "don't just do this, let's align first."
-- The task is a non-trivial decision with real tradeoffs: multiple viable approaches, unclear scope, competing constraints, or consequences that are hard to reverse.
-- If the user says "just do X" / "write the patch" / "go ahead" — skip this workflow entirely and go straight to execution. This is for alignment thinking, not for confirmed requests.
 
 ## Workflow
 

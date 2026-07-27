@@ -20,7 +20,7 @@ skills/
 
 | Skill | What it does |
 |---|---|
-| [`spicy-alignment`](skills/spicy-alignment/) | Structured, whiteboard-first alignment before action. Produces a dependency-ordered design tree the human answers inline in a markdown file. Domain-general core with software as an optional add-on. Self-evolves via `LESSONS.md`. |
+| [`spicy-alignment`](skills/spicy-alignment/) | Structured, whiteboard-first alignment before action. Produces a dependency-ordered design tree with iterations of human answers inline in a markdown file. Domain-general core with software as an optional add-on. Self-evolves via `LESSONS.md`. |
 
 More will be added as they're extracted from real work.
 
