@@ -1,9 +1,13 @@
 ---
-name: agent-ready-implementation-plan
-description: Write a self-contained, dispatch-ready software implementation plan after design alignment is complete. Use when an AI orchestrator and implementation subagents will execute the plan.
+name: battle-plan
+description: >
+  Write a dispatch-ready software implementation plan from resolved design.
+  Use when the user asks for an executable implementation plan for an AI
+  agent or orchestrator, including parent-only work and plans split into
+  dependency-ordered subagent waves.
 ---
 
-# Agent-Ready Implementation Plan
+# Battle Plan
 
 An implementation plan is a **self-contained execution specification for an AI orchestrator**. It lets the orchestrator and delegated agents implement without rediscovering design, scope, order, ownership, or verification.
 
@@ -31,13 +35,13 @@ Verify:
 
 Use current official documentation for version-sensitive libraries and APIs. Run a baseline verification command when the environment permits it. Record the exact command and observed result; never present an expected result as observed.
 
-**Done when:** every path, symbol, command, and compatibility surface named in the plan is grounded in inspected code, project instructions, or verified documentation.
+**Done when:** every proposed changed symbol has its definitions, callers, consumers, neighboring convention, tests, and applicable external contract traced; every resulting path and command is backed by inspected code, project instructions, or verified documentation.
 
 ### 2. Retire uncertainty before authoring
 
-Run both design-changing spikes and implementation-confirming probes during alignment or planning research, before writing the plan. Fold their verified verdicts and evidence into the plan as locked facts.
+Planning may run implementation-confirming probes — checks that verify a chosen approach works, without changing what was chosen. Fold their verified verdicts and evidence into the plan as locked facts.
 
-If an unknown would change the design, return to alignment. If it can only be observed at runtime but does not reopen design, specify one deterministic guard and expected behavior in the implementation and tests.
+Any probe result that would change architecture, scope, contract, or compatibility reopens alignment; authoring resumes only after the changed decision is locked there. If an unknown can only be observed at runtime and does not reopen design, specify one deterministic guard and expected behavior in the implementation and tests.
 
 **Done when:** the plan contains no “spike decides,” unresolved branch, default-unless-overridden question, or agent-owned design choice.
 
@@ -49,13 +53,18 @@ Do not copy exhaustive option history merely for review. Prefer compact locked c
 
 For every shared surface, state the compatibility/breaking-change verdict and required handling or proof. Check wire schemas, persistence and reload, generated clients, rollout order, configuration, migrations, documentation, and separate consumers as applicable.
 
-**Done when:** an implementation agent can execute correctly from the plan alone; references are provenance, not prerequisites.
+**Done when:** every task can resolve its required contract, path, symbol, input, expected behavior, and verification command inside the plan; external references supply provenance only.
 
 ### 4. Build the code map and execution graph
 
 Use `templates/plan-template.md` as the output skeleton. Centralize exact paths and symbols in the code map so tasks stay terse.
 
-Organize work as **Phase → Wave → Task**:
+Choose the execution scale before organizing tasks:
+
+- **Small, parent-only, or tightly coupled work:** a direct task list. No phase or wave headings.
+- **Non-trivial, dependency-rich, or delegated work:** **Phase → Wave → Task**, using only the levels that encode a real objective or dependency boundary — e.g. a single-phase plan may keep waves and drop the phase heading.
+
+**Phase → Wave → Task**, when used:
 
 - **Phase** — a coherent delivery objective or risk boundary.
 - **Wave** — work safe to run concurrently after the previous wave's gate passes.
@@ -86,6 +95,8 @@ State the delegation decision even for a parent-only plan.
 
 **Done when:** every in-scope change belongs to exactly one task; concurrent tasks have disjoint write ownership; every dependency is represented by wave order; each task and wave has an exact verification gate.
 
+A hierarchy level that encodes no real objective or dependency boundary must not appear — a one-task parent-only plan has no phase or wave heading at all.
+
 ### 5. Use visualization only for execution value
 
 Start with the most precise compact representation: code map, contract or field table, dependency list, or checklist. Add Mermaid only when the executor would otherwise need to mentally simulate a relationship that affects implementation or order.
@@ -100,19 +111,9 @@ A diagram earns its place when, for example:
 
 Prefer a table or list for paths and symbols, field mappings, compatibility verdicts, linear steps, ownership, tests, and commands. Every diagram must be cited by a contract, invariant, or task. If removing it would not change implementation behavior, omit it. Current-state and target-state diagrams are never mandatory as a pair.
 
-#### Replay- and resume-sensitive flows
+**Done when:** removing any included diagram would make an implementation choice or execution order less clear; every retained diagram is cited by a contract, invariant, or task.
 
-When execution can resume by re-entering an operation, make the temporal contract explicit rather than leaving it implicit in a general invariant. Lock, as applicable:
-
-- where resumed execution starts and which work repeats;
-- that current state is read before branching or writing;
-- what drift triggers reconfirmation and that this branch performs no write;
-- that stable approval performs exactly one write;
-- that reject, cancel, and follow-up paths perform no write;
-- how duplicate or replayed resume requests avoid duplicate writes;
-- any event or call ordering visible to consumers.
-
-Use one combined sequence or state diagram when it communicates this ordering more precisely than prose or a table; do not add separate current/target diagrams. Name the tests for stable approval, drift, rejection, follow-up, duplicate resume, fresh-state reads, and contractual ordering. Run that replay-focused test group as a wave gate before dependent work.
+**Replay/resume branch:** If an operation can be resumed, retried, or replayed, read `references/replay-resume-plans.md` and lock its temporal contract and test matrix before building dependent waves.
 
 ### 6. Write exact gates
 
@@ -125,6 +126,8 @@ Specify:
 - plausible implementation or operational risks with prevention, detection, and rollback.
 
 Use the project's real commands and required environment variables, not generic template commands.
+
+**Done when:** every task has a targeted check, every dependency boundary has a parent-run gate, final verification covers all applicable project checks, and every non-automated obligation has an owner and observable result.
 
 The plan file is the durable progress record. During execution, the orchestrator mirrors task IDs into its live todo mechanism. Workers report evidence; the parent verifies it and alone marks task checkboxes complete with concise result notes. Workers do not edit the shared plan file.
 
@@ -150,14 +153,6 @@ Save to the project's existing implementation-plan directory. If none exists, us
 
 ## Pitfalls
 
-- **Planning before alignment.** An implementation plan is not where implementation agents decide architecture.
-- **Making references prerequisites.** Provenance links do not excuse omitting a contract or invariant the executor needs.
-- **Verbose task forms.** Put shared context in contracts and the code map; put dependency and ownership information at wave level; keep task lines compact.
 - **Artificial decomposition.** Delete unused template tasks, waves, and phases instead of forcing a small change into them.
 - **Parallelizing by logic while ignoring file overlap.** One file has one writer per wave.
-- **Forcing delegation.** A tiny or tightly coupled change is cheaper and safer parent-owned.
-- **Leaving delegation optional when the rubric passes.** Safe independent work should be delegated to protect parent context and cost.
-- **Decorative Mermaid.** A diagram that no task or invariant relies on is output-token waste.
-- **Vague verification.** “Run tests” is not a gate; use the exact command and scope.
-- **Unverified safety language.** Prove claims such as “low risk,” “compatible,” and “the API supports this” before publication.
 - **Stale locked decisions.** When alignment changes, sweep contracts, examples, compatibility, tasks, tests, risks, and references for the rejected mechanism.
