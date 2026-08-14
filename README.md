@@ -1,30 +1,28 @@
 # zequnz-skills
 
-My Agent skills collection — reusable, self-evolving procedural knowledge for Agent Hardness. 
+A growing collection of agent skills — reusable, self-evolving procedural knowledge distilled from real work.
 
-Each skill is a workflow the agent follows, with pitfalls, worked examples, and reference docs captured from real usage and refined over time.
-
+Each skill encodes a workflow the agent follows end-to-end: when to trigger, what to do, what to watch out for, and how to verify the result. They sharpen over time through a built-in lessons mechanism.
 
 ## What's in here
 
 ```
 skills/
   <skill-name>/
-    SKILL.md              # the workflow itself: triggers, steps, pitfalls
+    SKILL.md              # the workflow: triggers, steps, pitfalls
     LESSONS.md            # (optional) self-evolving log of generalized lessons
     references/           # deep-dive docs loaded only when relevant
-    templates/            # copy-paste starting points for generated docs
+    templates/            # starting-point skeletons for generated artifacts
 ```
 
 ### Available skills
 
 | Skill | What it does |
 |---|---|
-| [`spicy-alignment`](skills/spicy-alignment/) | Structured, whiteboard-first alignment before action. Produces a dependency-ordered design tree with iterations of human answers inline in a markdown file. Domain-general core with software as an optional add-on. Self-evolves via `LESSONS.md`. |
+| 🌶️ [`spicy-alignment`](skills/spicy-alignment/) | Structured, whiteboard-first alignment before action. Drives a dependency-ordered design tree through iterations of inline human answers until every decision node is resolved or explicitly deferred. Domain-general core with a software add-on. |
+| ⚔️ [`battle-plan`](skills/battle-plan/) | Turns resolved design into a self-contained execution spec for an AI orchestrator: compact Phase → Wave → Task graphs with disjoint subagent ownership, compatibility verdicts, and exact verification gates. Picks up right where spicy-alignment leaves off. |
 
-More will be added as they're extracted from real work.
-
-
+More skills will land here as they're extracted and anonymized from real work.
 
 ## Contributing
 
