@@ -125,8 +125,3 @@ Wait for explicit approval of this complete draft. Any requested edit invalidate
 - **Overstating verification:** local implementation is not deployment, and mocked checks are not a live end-to-end journey.
 - **Fake toggles:** Markdown indentation or a triangle glyph is not a native Notion toggle.
 - **Clobbering manual edits:** always inspect and preview the existing summary before replacing it.
-
-## Verification
-
-From `skills/daily-achievement-note/`, run `python3 -m unittest discover -s tests -v` for deterministic collector checks.
-Passing collector tests does not validate live Notion publication or editorial quality — review the actual draft with the user.
