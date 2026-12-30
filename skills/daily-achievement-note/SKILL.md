@@ -1,87 +1,132 @@
 ---
 name: daily-achievement-note
-description: Use when drafting daily achievements or learning notes.
+description: >
+  Collect a full local day's Hermes session evidence, cross-check prior Notion
+  notes, draft compact delivery achievements and reusable learnings, and update
+  a native Notion toggle only after approval. Use when asked to summarize
+  today's work, record daily achievements or learnings, prepare a daily update
+  from threads, or update a daily Notion work note.
 ---
 
-# Daily achievement note
+# Daily Achievement Note
 
-Turn a full day's conversation evidence into a compact personal Notion note that is useful for the next team daily.
-Trigger for requests to summarize today's work, record daily achievements or learnings, prepare a daily update from threads, or update a daily Notion work note.
-A request for a summary alone authorizes drafting, not publishing.
+Turn a full day's conversation evidence into a compact personal Notion note useful for the next team daily.
+A request for a summary authorizes **drafting only**, never publishing.
 
-## Scope and dependencies
+## Scope and private config
 
-- Use the active Hermes profile's SQLite session store, not a capped recent-session picker.
-- Use Python 3.9+ with standard-library SQLite and zoneinfo for collection.
-- Use an authenticated Notion integration or the installed `ntn` CLI after inspecting its current help.
-- Keep installation-specific page IDs, ticket hosts and profile paths in a private local configuration, not this shareable skill.
-- Read `references/lessons.md` and `references/selection-criteria.md` before drafting.
+- Read the active Hermes profile's SQLite `state.db` — never a capped recent-session picker.
+- Requires Python 3.9+ with standard-library `sqlite3` and `zoneinfo`.
+- Requires an authenticated Notion integration or the installed `ntn` CLI. Inspect `ntn --help`, `ntn pages --help`, and `ntn api --help` before assuming flags; never print saved credentials.
+- Store installation-specific values in an optional private local config outside this shareable repo — default path `$HERMES_HOME/daily-achievement-note.json`:
+  ```json
+  {
+    "page_id": "<notion-page-id>",
+    "date_format": "YYYY-MM-DD",
+    "timezone": "<IANA-timezone>",
+    "ticket_url_templates": {"PROJ": "https://tracker.example.com/browse/{key}"}
+  }
+  ```
+  Never commit real page IDs, tracker hosts, work notes, or business data into this skill.
+- Read `LESSONS.md` before drafting.
 
 ## Workflow
 
-1. **Establish the day and collect evidence.**
-   Resolve the requested local date and timezone; use Europe/Helsinki unless the user requests another.
-   For today/yesterday, use the current local clock; if interface dates conflict, ask rather than choosing silently.
-   Resolve the active profile home from the runtime or HERMES_HOME; do not silently fall back to another profile.
-   Run `python3 scripts/collect_threads.py --db <active-profile>/state.db --date YYYY-MM-DD --timezone Europe/Helsinki --exclude-session <current-id>` from this skill directory.
-   Use `--output` only for private scratch artifacts, never for transcripts in this repository.
-   Inspect the complete returned inventory, counts, message timestamps and ticket hints.
-   Read `references/thread-collection.md` when a thread spans days, compressions, or schema versions.
-   Exclude subagents from user-thread counts, but consult relevant worker/tool receipts to corroborate parent claims.
-   If the current ID is unavailable, identify the summary thread manually before reporting counts.
-   Record an evidence cutoff so activity after the collection is not implicitly covered.
+### 1. Collect full-day evidence
 
-2. **Find the destination and prior context.**
-   Follow `references/notion-workflow.md` to discover the user's work-note page and the exact date section.
-   Read existing Daily AI summary content and preceding dated notes, including manual notes outside that toggle.
-   Start with three preceding dated entries, expanding when a candidate continues older work.
-   Traverse all required paginated children; a missing first-page result does not mean absent.
-   Ask only if destination or date interpretation remains ambiguous.
-   Read Notion before drafting so already-recorded achievements are not repeated.
-   If Notion is inaccessible, provide a provisional draft and explicitly state duplicate checking is incomplete; do not publish.
+- Resolve the requested local date and timezone from the user's request, private config, or the machine's local timezone. For *today*/*yesterday*, use the current local clock; if interface dates conflict, ask rather than guessing.
+- Resolve the active profile home from the runtime or `HERMES_HOME`; never silently fall back to another profile.
+- From this skill directory, run:
+  ```bash
+  python3 scripts/collect_threads.py --db <active-profile>/state.db --date YYYY-MM-DD --exclude-session <current-id>
+  ```
+  Add `--timezone <IANA-zone>` when overriding the local timezone. Use `--output <private-path>` only for private scratch files outside this repo (it writes with `0o600` permissions and refuses to overwrite).
+- If the current session ID is unavailable, identify the summary thread manually before reporting counts.
+- Record the returned `evidence_cutoff` so activity after collection is not implicitly covered.
+- Apply cross-day and corroboration discipline:
+  - Attribute work by day-bounded message timestamps, not session last-activity metadata. Keep `metadata_only` sessions for reconciliation, not in user-thread counts.
+  - Inspect `parent_session_id` compression lineage conservatively before merging; compressed handoffs and copied prior summaries are context, not new completion evidence.
+  - Exclude subagents (`worker`) from user-thread counts. When corroborating parent claims or inspecting truncated messages and tool receipts, re-run the collector with targeted flags (`--session <id> --include-tools`, `--include-workers`, or a higher `--max-chars`) instead of ad-hoc SQLite queries; protect credentials and unrelated business data.
 
-3. **Select and group outcomes.**
-   Apply the selection criteria; synthesize related threads into outcomes rather than one bullet per thread.
-   A branch or working directory containing a ticket key is a relevance hint, not proof of achievement or ownership.
-   Prefer changes with delivery value and a concrete team handoff.
-   Exclude learning, information checks, environment setup and pure test reruns from What I have done.
-   Testing belongs only as supporting evidence or when it creates a reusable delivery artifact or removes a concrete blocker.
-   Capture reusable knowledge separately under What I learn.
-   Distinguish implemented, partially completed, deployed and unverified outcomes; do not upgrade one into another.
-   Cross-check prior notes semantically: keep new progress on a repeated ticket, omit the unchanged achievement.
-   Keep evidence IDs and the reason for every material exclusion privately outside the final note.
+### 2. Inspect Notion destination and prior context
 
-4. **Preview and revise.**
-   Use `templates/daily-summary.md` and `references/notion-workflow.md` for real toggle and bullet blocks.
-   Show the full proposed note, verified ticket hyperlinks, and material additions/removals relative to an existing summary.
-   Aim for at most five top-level bullets in each section; use nested bullets to retain meaningful details.
-   Include blockers under the relevant achievement rather than as disconnected activity.
-   Do not pad empty sections with invented achievements or learnings.
-   Wait for explicit approval of this draft; requested changes invalidate prior approval.
+- Verify authentication via a supported read/identity call. Reuse the verified private `page_id` when available, otherwise search Notion and inspect titles, parent context, date sections, and actual children.
+- Always re-read the target page, the target date's existing `Daily AI summary`, manual notes outside that toggle, and at least three preceding dated entries (expanding when a candidate continues older work).
+- Traverse all paginated children; a missing first-page result does not mean absent.
+- Ask the user only when multiple plausible pages remain or date interpretation is ambiguous. If today's date section does not exist yet, continue drafting and flag date-section creation in the preview metadata for explicit approval.
+- If Notion is inaccessible, produce a provisional draft that explicitly states duplicate checking is incomplete; do not publish.
 
-5. **Replace, verify and improve.**
-   Re-read the destination immediately before writing; if it changed, reconcile and re-preview material changes.
-   Replace only Daily AI summary under the approved date, preserving the date section and all surrounding notes.
-   Prefer editing the existing toggle in place where supported.
-   If replacement requires creating a new tree, create and read back the complete replacement before archiving the old summary.
-   An uncertain write requires read reconciliation, not blind retry.
-   Verify the exact title, nested toggles, all bullet text, ticket URLs and absence of duplicate summaries.
-   Report the page link and verified outcome briefly; if incomplete, state precisely what remains.
-   Capture reusable corrections using `references/self-evolution.md`.
+### 3. Select and group outcomes
+
+- **`What I have done`** — apply all five criteria as editorial judgment (not an automatic score):
+  1. **Delivery contribution:** built or changed an artifact, reached a meaningful implementation milestone, or resolved a delivery blocker.
+  2. **Daily-worthy:** the top-level bullet can be spoken in ~15 seconds and tells teammates what changed.
+  3. **Concrete outcome:** states the capability or shared artifact now available, not commands run or time spent.
+  4. **Honest state:** distinguishes implemented, partially completed, deployed, and unverified work using actual evidence; an unexecuted plan is not "implemented."
+  5. **New progress:** cross-checks prior notes semantically; keeps new progress on a repeated ticket and omits unchanged achievements.
+- Exclude pure learning, information checks, environment setup, and test reruns from `What I have done`. Include testing only as supporting evidence or when it creates a reusable artifact or removes a concrete blocker.
+- Treat ticket hints (`git_branch`, `cwd`, `title`) as discovery clues only — resolve conflicting keys from messages, never assume today's git branch was yesterday's, and leave ticket keys plain when a URL cannot be verified.
+- **`What I learn`** — keep reusable domain semantics, API constraints, design mechanisms, and lessons that change future decisions (state what to do differently next time). Qualify empirical observations by scope; exclude transient test totals, worktree paths, request ledgers, and routine commands. Route deep domain lessons to the relevant domain skill.
+- **Writing style:**
+  - Use action + outcome; group by outcome first and ticket second.
+  - Aim for at most 5 top-level bullets per section; use nested bullets for safeguards, shared artifacts, blockers, or handoffs.
+  - Keep evidence IDs and reasons for material exclusions privately outside the final note.
+  - Do not pad empty sections with invented items.
+- **Empty day:** if a day has zero qualifying achievements *and* zero learnings, report that clearly and skip creating an empty `Daily AI summary` toggle unless the user explicitly asks for one.
+
+### 4. Preview and get approval
+
+Show the **complete** proposed replacement (not just diffs or newly added bullets), verified ticket hyperlinks, and material additions/removals relative to any existing summary (explicitly noting manual edits or multiple summaries to consolidate).
+
+In the preview below, triangles represent native Notion toggles, not literal characters to publish:
+
+```markdown
+- ▸ Daily AI summary
+  - ▸ What I have done
+    - [TASK-123](https://tracker.example.com/browse/TASK-123) — Implemented record workflow actions for controlled assistant writes.
+      - Added state-drift safeguards and prepared reusable integration fixtures.
+      - Remaining handoff: review the user-facing execution path before release.
+  - ▸ What I learn
+    - A submission request can record history without changing the record's state.
+      - Re-read state and events instead of assuming the request completed the next workflow step.
+```
+
+Include a compact review-metadata block **outside** the note:
+- Date, timezone, and `evidence_cutoff`.
+- Full-day user-thread count (separate from workers, excluded, and metadata-only) and known coverage gaps.
+- Destination page/date section, and whether this creates or replaces a summary (or creates the date section).
+- Material additions, removals, and cross-day duplicates omitted.
+- Unverified links or claims requiring resolution before approval.
+
+Wait for explicit approval of this complete draft. Any requested edit invalidates prior approval.
+
+### 5. Replace, verify, and self-evolve
+
+- **Native Notion block shape:** preserve the page's date-section convention. Under that section, create a native `toggle` named `Daily AI summary` containing native `toggle` children named `What I have done` and `What I learn`. Use `bulleted_list_item` blocks (with optional nested `bulleted_list_item` children); never substitute numbered lists or tables. Format verified ticket links as rich-text objects:
+  ```json
+  {"type":"text","text":{"content":"TASK-123","link":{"url":"https://tracker.example.com/browse/TASK-123"}}}
+  ```
+- **Safe replacement:**
+  - Locate the existing summary by exact title within the date boundary (handling both child-tree and sibling-heading layouts) and capture a private snapshot of its complete blocks and IDs.
+  - Re-read the exact target immediately before writing. If it changed since preview, reconcile and obtain renewed approval for material changes. If approved content already matches, report no change without writing.
+  - Replace only `Daily AI summary`, preserving the date section and all surrounding notes. Prefer in-place edits where supported.
+  - If recreating requires a new tree, build and read back the complete replacement (respecting API nesting, pagination, rate, and payload limits) before archiving the old tree, keeping the snapshot until verified.
+  - On uncertain responses, read the destination to reconcile before doing anything else — never blindly retry. On partial failure, report the exact resulting state without claiming atomic replacement.
+- **Read-back verification:** read all children back and verify a single `Daily AI summary`, both section toggles, nested bullets, all approved text and ticket URLs, and unchanged surrounding notes. Report the page link and verified outcome briefly.
+- **Self-evolve:** if the run surfaced a reusable correction or proven pitfall, update `LESSONS.md` using the format and anonymization rules in its header.
 
 ## Pitfalls
 
-- A latest-ten session browse can show mostly empty sessions and hide the morning's work.
-- A session's last activity is discovery context, not proof that all its work happened on that day.
-- The same achievement can appear in a parent, subagent, compression continuation and previous note.
-- A ticket-prefixed branch can contain only research or an interrupted attempt.
-- Fixture preparation may reuse existing items; do not describe all prepared items as newly created.
-- Local implementation is not deployment, and mocked checks are not a live end-to-end journey.
-- Markdown indentation or a triangle glyph is not a native Notion toggle.
-- An existing summary must be considered before replacement; do not erase manual edits without previewing the change.
+- **Capped recent-session views** often surface mostly empty sessions and hide earlier substantive work.
+- **Latest-activity metadata** is discovery context only, not proof that a thread's work occurred on that day.
+- **Duplicate evidence sources:** the same outcome can appear in a parent, subagent, compression continuation, and prior note.
+- **Ticket-prefixed branches** may contain only research, setup, or an interrupted attempt.
+- **Reused preparation artifacts:** fixture setup often mixes newly created and reused items; do not claim all of them are new.
+- **Overstating verification:** local implementation is not deployment, and mocked checks are not a live end-to-end journey.
+- **Fake toggles:** Markdown indentation or a triangle glyph is not a native Notion toggle.
+- **Clobbering manual edits:** always inspect and preview the existing summary before replacing it.
 
-## Draft verification
+## Verification
 
-Run `python3 -m unittest discover -s tests -v` for the collector's deterministic checks.
-The three review scenarios in `references/review-cases.md` exercise editorial and Notion safety decisions without live writes.
-A collector test does not validate Notion publication or editorial quality; review the actual draft with the user.
+From `skills/daily-achievement-note/`, run `python3 -m unittest discover -s tests -v` for deterministic collector checks.
+Passing collector tests does not validate live Notion publication or editorial quality — review the actual draft with the user.
