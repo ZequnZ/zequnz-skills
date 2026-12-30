@@ -33,3 +33,5 @@ corrections from real runs so future runs avoid repeating the same mistakes.
 
 - **Prior notes & existing summary first:** Read preceding dated notes and the current day's existing summary before drafting, because unchanged achievements and manual edits must not be silently duplicated or lost.
 - **Approval & read-back verification:** Require approval of each complete material replacement and read back native Notion blocks after writing, because a Markdown preview is not proof of a successful write.
+- **CLI subprocess stdin:** Run non-interactive `ntn api` subprocesses with stdin set to `subprocess.DEVNULL` unless deliberately supplying JSON, because inherited stdin can make a read request wait indefinitely for input.
+- **Nested toggle publication:** Create the summary and its section toggles first, then append each section's bullets and nested bullets separately, because the complete tree can exceed a single append request's supported nesting depth. Read back every level and compare surrounding blocks before reporting success.
