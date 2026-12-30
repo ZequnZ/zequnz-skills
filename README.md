@@ -21,6 +21,7 @@ skills/
 |---|---|
 | 🌶️ [`spicy-alignment`](skills/spicy-alignment/) | Structured, whiteboard-first alignment before action. Drives a dependency-ordered design tree through iterations of inline human answers until every decision node is resolved or explicitly deferred. Domain-general core with a software add-on. |
 | ⚔️ [`battle-plan`](skills/battle-plan/) | Turns resolved design into a self-contained execution spec for an AI orchestrator: compact Phase → Wave → Task graphs with disjoint subagent ownership, compatibility verdicts, and exact verification gates. Picks up right where spicy-alignment leaves off. |
+| 📝 [`daily-achievement-note`](skills/daily-achievement-note/) | Draft: turns complete daily thread evidence into delivery achievements and reusable learnings, cross-checks prior Notion notes, and replaces a nested-toggle summary only after review. |
 
 More skills will land here as they're extracted and anonymized from real work.
 
